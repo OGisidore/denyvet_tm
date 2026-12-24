@@ -1,0 +1,291 @@
+
+@layer components {
+    /* Split text primitives (see split-text.tsx) */
+
+  [data-split-word] {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  [data-split-space] {
+    display: inline-block;
+    white-space: pre;
+  }
+
+  [data-split-item] {
+    position: relative;
+    display: inline-block;
+    backface-visibility: hidden;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: roll
+   * Each character slides up and is replaced by a copy of itself rising
+   * from below. Needs data-char on the items (SplitText roll prop).
+   * Trigger: hover or focus on an ancestor marked .anim-roll-trigger.
+   * ------------------------------------------------------------------ */
+
+  .anim-roll {
+    display: inline-block;
+    overflow: hidden;
+    /*
+     * The mask is the line box, and a character travels one line box up.
+     * Keeping that at 1 makes the travel equal the glyph height, so the two
+     * copies read as one swap instead of two lines crossing. The cost is
+     * that descenders are clipped; raise it per call site if a label has
+     * one and the roll is not needed there.
+     */
+    line-height: var(--roll-line-height, 1);
+  }
+
+  .anim-roll [data-split-item] {
+    transition: transform var(--duration) var(--ease-custom);
+    transition-delay: calc(var(--char-index, 0) * var(--stagger-roll));
+  }
+
+  .anim-roll [data-split-item]::before {
+    content: attr(data-char);
+    position: absolute;
+    top: 100%;
+    left: 0;
+  }
+
+  @media (hover: hover) {
+    .anim-roll-trigger:hover .anim-roll [data-split-item] {
+      transform: translateY(-100%);
+    }
+  }
+
+  .anim-roll-trigger:focus-visible .anim-roll [data-split-item] {
+    transform: translateY(-100%);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: swap
+   * Two stacked labels; the second replaces the first when the nearest
+   * [data-state] ancestor opens.
+   * ------------------------------------------------------------------ */
+
+  .anim-swap {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    align-items: center;
+    line-height: 1;
+  }
+
+  .anim-swap > * {
+    grid-area: 1 / 1;
+    transition:
+      transform var(--duration-medium) var(--ease-custom),
+      opacity var(--duration) var(--ease-custom);
+  }
+
+  .anim-swap > *:nth-child(2) {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+
+  [data-state="open"] .anim-swap > *:nth-child(1) {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+
+  [data-state="open"] .anim-swap > *:nth-child(2) {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: panel
+   * An overlay unfolds from its top edge, out of a blur.
+   * ------------------------------------------------------------------ */
+
+  .anim-panel {
+    transform: scaleY(0.1);
+    transform-origin: center top;
+    opacity: 0;
+    filter: blur(0.2rem);
+    pointer-events: none;
+    transition:
+      transform var(--duration) var(--ease-custom),
+      opacity var(--duration) var(--ease-custom),
+      filter var(--duration) var(--ease-custom);
+  }
+
+  [data-state="open"] .anim-panel {
+    transform: scaleY(1);
+    opacity: 1;
+    filter: blur(0);
+    pointer-events: auto;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: reveal
+   * Characters rise out of a blur, staggered by item then by character.
+   * ------------------------------------------------------------------ */
+
+  .anim-reveal [data-split-item] {
+    opacity: 0;
+    filter: blur(0.3rem);
+    transform: translateY(0.45em);
+    transition:
+      opacity var(--duration-medium) var(--ease-custom),
+      filter var(--duration-medium) var(--ease-custom),
+      transform var(--duration-medium) var(--ease-custom);
+  }
+
+  [data-state="open"] .anim-reveal [data-split-item] {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+    /* Delay only on the way in, so closing is immediate. */
+    transition-delay: calc(
+      var(--reveal-delay, 0.2s) + var(--item-index, 0) * var(--stagger-item) +
+        var(--char-index, 0) * var(--stagger-char)
+    );
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: rule
+   * A hairline that draws from the left. The resting rule appears when the
+   * composition opens; a brighter one sweeps in on hover.
+   * ------------------------------------------------------------------ */
+
+  .anim-rule {
+    position: relative;
+  }
+
+  .anim-rule::before,
+  .anim-rule::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .anim-rule::after {
+    background-color: rgb(255 255 255 / 0.1);
+  }
+
+  .anim-rule::before {
+    background-color: rgb(255 255 255 / 0.45);
+    transition: transform var(--duration-medium) var(--ease-out-expo);
+    z-index: 1;
+  }
+
+  [data-state="open"] .anim-rule::after {
+    transform: scaleX(1);
+    transition: transform var(--duration-slow) var(--ease-out-expo)
+      calc(0.4s + var(--item-index, 0) * var(--stagger-item));
+  }
+
+  @media (hover: hover) {
+    .anim-rule:hover::before {
+      transform: scaleX(1);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: dim
+   * Hovering one child fades its siblings back.
+   * ------------------------------------------------------------------ */
+
+  @media (hover: hover) {
+    .anim-dim > * {
+      transition: opacity var(--duration) var(--ease-custom);
+    }
+
+    .anim-dim:hover > *:not(:hover) {
+      opacity: 0.5;
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: burger
+   * Two bars wipe out and two rotated bars wipe in, forming a cross.
+   * Each bar is a <span> whose ::before is the painted rule, so the wipe
+   * is a scaleX on a pseudo-element and never moves the bar itself.
+   * ------------------------------------------------------------------ */
+
+  .anim-burger {
+    --bar-width: 0.875rem;
+    --bar-gap: 0.25rem;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .anim-burger-bar {
+    display: block;
+    height: 1px;
+    width: var(--bar-width);
+    position: relative;
+  }
+
+  .anim-burger-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    border-radius: 0.1em;
+    transform-origin: 0% 0%;
+    transition: transform var(--duration) var(--ease-custom);
+    transition-delay: calc(var(--bar-delay, 0s) + var(--extra-delay, 0s));
+  }
+
+  .anim-burger-open {
+    position: relative;
+    display: block;
+    width: var(--bar-width);
+  }
+
+  .anim-burger-open .anim-burger-bar {
+    --extra-delay: 0.25s;
+  }
+
+  .anim-burger-open .anim-burger-bar:first-child {
+    --bar-delay: 0.1s;
+    margin-bottom: var(--bar-gap);
+  }
+
+  .anim-burger-close {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2rem;
+    height: 2rem;
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity var(--duration) var(--ease-custom);
+  }
+
+  .anim-burger-close .anim-burger-bar {
+    --extra-delay: 0.2s;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: 50%;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .anim-burger-close .anim-burger-bar:first-child {
+    --bar-delay: 0.1s;
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+
+  [data-state="open"] .anim-burger-close {
+    opacity: 1;
+  }
+
+  /* Whichever icon is leaving wipes out first, with no extra delay. */
+  [data-state="open"] .anim-burger-open .anim-burger-bar::before,
+  [data-state="closed"] .anim-burger-close .anim-burger-bar::before {
+    --extra-delay: 0s;
+    transform: scaleX(0);
+  }
+}
