@@ -16,15 +16,21 @@ describe("createRoad", () => {
     expect(endpoints(road.left).first).toEqual(fork);
   });
 
-  test("the transfer curve joins the right branch's end to the left branch's start", () => {
-    expect(endpoints(road.transfer).first).toEqual(endpoints(road.right).last);
-    expect(endpoints(road.transfer).last).toEqual(endpoints(road.left).first);
+  test("the road carries on from where the right branch ends", () => {
+    expect(endpoints(road.onward).first).toEqual(endpoints(road.right).last);
   });
 
-  test("the transfer curve rises above the interchange", () => {
-    const highest = Math.max(...road.transfer.points.map((p) => p.y));
-    const roadLevel = Math.max(...road.trunk.points.map((p) => p.y));
-    expect(highest).toBeGreaterThan(roadLevel + 10);
+  /* The left branch is scenery. The drive never takes it: coming back to
+   * pick up another lane breaks the sense of being in the vehicle. */
+  test("keeps the left branch at road level, as scenery", () => {
+    const highest = Math.max(...road.left.points.map((p) => p.y));
+    expect(highest).toBeLessThan(1);
+  });
+
+  test("never climbs away from the road", () => {
+    const all = [road.trunk, road.right, road.left, road.onward];
+    const highest = Math.max(...all.flatMap((c) => c.points.map((p) => p.y)));
+    expect(highest).toBeLessThan(1);
   });
 });
 
@@ -65,19 +71,30 @@ describe("cameraAt", () => {
     expect(flat.distanceTo(lookAt)).toBeGreaterThan(1);
   });
 
-  /* The flyover is the breath between two products. Following the transfer
-   * curve's tangent points the camera at empty sky; it has to keep the
-   * interchange in frame, which is the whole reason for the move. */
-  test("keeps the interchange in frame throughout the flyover", () => {
-    const fork = road.trunk.getPointAt(1);
-    [0, 0.25, 0.5, 0.75, 1].forEach((local) => {
-      expect(cameraAt(road, PHASE.flyover, local).lookAt.distanceTo(fork)).toBeLessThan(6);
-    });
+  /* Each stop is a beat with a signal, not a reversal. */
+  test("holds still at the second signal", () => {
+    const a = cameraAt(road, PHASE.signal, 0).position;
+    const b = cameraAt(road, PHASE.signal, 1).position;
+    expect(a.distanceTo(b)).toBeLessThan(2);
   });
 
-  test("climbs well above the road during the flyover", () => {
-    const high = cameraAt(road, PHASE.flyover, 0.5).position.y;
-    expect(high).toBeGreaterThan(20);
+  test("waits at the second signal where the right branch ended", () => {
+    const endOfRight = cameraAt(road, PHASE.right, 1).position;
+    expect(cameraAt(road, PHASE.signal, 0).position.distanceTo(endOfRight)).toBeLessThan(2);
+  });
+
+  test("carries straight on from the second signal", () => {
+    const wait = cameraAt(road, PHASE.signal, 1).position;
+    expect(cameraAt(road, PHASE.onward, 0).position.distanceTo(wait)).toBeLessThan(2);
+  });
+
+  test("advances along the continuation", () => {
+    const start = road.onward.getPointAt(0);
+    const travelled = [0, 0.5, 1].map((l) =>
+      cameraAt(road, PHASE.onward, l).position.distanceTo(start),
+    );
+    expect(travelled[1]).toBeGreaterThan(travelled[0]);
+    expect(travelled[2]).toBeGreaterThan(travelled[1]);
   });
 
   test("holds still at the junction", () => {
@@ -92,9 +109,4 @@ describe("cameraAt", () => {
     expect(startOfRight.distanceTo(endOfTrunk)).toBeLessThan(2);
   });
 
-  test("ends the flyover where the left branch begins", () => {
-    const endOfFlyover = cameraAt(road, PHASE.flyover, 1).position;
-    const startOfLeft = cameraAt(road, PHASE.left, 0).position;
-    expect(endOfFlyover.distanceTo(startOfLeft)).toBeLessThan(2);
-  });
 });

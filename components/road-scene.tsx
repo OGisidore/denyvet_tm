@@ -11,7 +11,12 @@ import { phaseAt } from "@/lib/scroll/progress";
 import { cameraAt, createRoad } from "@/lib/three/road-curves";
 import { ribbon } from "@/lib/three/road-geometry";
 import { createRailMaterial, createRoadMaterial } from "@/lib/three/road-material";
-import { createLamps, createTraffic, type Props } from "@/lib/three/road-props";
+import {
+  createLamps,
+  createSignal,
+  createTraffic,
+  type Props,
+} from "@/lib/three/road-props";
 
 type RoadSceneProps = {
   /** Reads journey progress, 0 to 1. Polled inside the animation frame. */
@@ -138,6 +143,17 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
     lay(road.trunk, TRUNK_WIDTH, 240);
     lay(road.right, BRANCH_WIDTH, 160, 0.04);
     lay(road.left, BRANCH_WIDTH, 160, 0.08);
+    lay(road.onward, BRANCH_WIDTH, 160, 0.04);
+
+    /* One signal where the drive holds, so each pause has something to stop
+     * for rather than reading as a stall. */
+    [
+      createSignal(road.trunk, TRUNK_WIDTH),
+      createSignal(road.right, BRANCH_WIDTH),
+    ].forEach((signal) => {
+      props.push(signal);
+      scene.add(signal.group);
+    });
 
     /* ---- layout ------------------------------------------------------ */
 

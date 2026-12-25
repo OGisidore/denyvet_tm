@@ -21,8 +21,9 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Road = {
   trunk: THREE.CatmullRomCurve3;
   right: THREE.CatmullRomCurve3;
+  /** Never driven. It exists so the fork reads as a fork. */
   left: THREE.CatmullRomCurve3;
-  transfer: THREE.CatmullRomCurve3;
+  onward: THREE.CatmullRomCurve3;
 };
 
 export function createRoad(): Road {
@@ -49,16 +50,17 @@ export function createRoad(): Road {
     v(-35, 0, -29),
   ]);
 
-  /* Up, back over the interchange, and down onto the fork again. */
-  const transfer = new THREE.CatmullRomCurve3([
+  /* The drive carries straight on past the second signal. It never doubles
+   * back to pick up the other lane: the whole point is to stay in the
+   * vehicle, and a reversal breaks that. */
+  const onward = new THREE.CatmullRomCurve3([
     v(33, 0, -29),
-    v(40, 20, -8),
-    v(14, 34, 22),
-    v(-10, 24, 16),
-    FORK.clone(),
+    v(45, 0, -43),
+    v(52, 0, -62),
+    v(50, 0, -84),
   ]);
 
-  return { trunk, right, left, transfer };
+  return { trunk, right, left, onward };
 }
 
 /** How high the camera rides above the tarmac. */
@@ -94,24 +96,22 @@ export function cameraAt(road: Road, phase: number, local: number) {
     case PHASE.trunk:
       return along(road.trunk, local);
     case PHASE.junction: {
-      /* Stopped at the intersection. Not frozen: the camera settles a little,
-       * which keeps the pause from reading as a stall. */
+      /* Stopped at the intersection, under the signal. Not frozen: the camera
+       * settles a little, which keeps the pause from reading as a stall. */
       const held = along(road.trunk, 1);
       held.position.y += local * 0.3;
       return held;
     }
     case PHASE.right:
       return along(road.right, local);
-    case PHASE.flyover: {
-      /* Rising over the interchange, eyes on it the whole way. Following the
-       * transfer curve's tangent here would point the camera at empty sky;
-       * the move exists to show the fork again before choosing the other
-       * branch, so the fork is what it looks at. */
-      const { position } = along(road.transfer, local);
-      return { position, lookAt: road.trunk.getPointAt(1) };
+    case PHASE.signal: {
+      /* The second beat: held at a signal, still facing down the road. */
+      const held = along(road.right, 1);
+      held.position.y += local * 0.3;
+      return held;
     }
-    case PHASE.left:
-      return along(road.left, local);
+    case PHASE.onward:
+      return along(road.onward, local);
     case PHASE.cut:
     default:
       /* The match cut. The camera is already where the drive begins, so the

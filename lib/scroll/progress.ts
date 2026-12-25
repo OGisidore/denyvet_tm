@@ -26,8 +26,8 @@ export const PHASE = {
   trunk: 1,
   junction: 2,
   right: 3,
-  flyover: 4,
-  left: 5,
+  signal: 4,
+  onward: 5,
 } as const;
 
 /**

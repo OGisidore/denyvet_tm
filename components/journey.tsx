@@ -22,8 +22,8 @@ const stops = [
     body: "Un outil de gestion de tâches gratuit, où l'IA porte la communication et les relances à votre place.",
   },
   {
-    phase: PHASE.left,
-    eyebrow: "La voie de gauche",
+    phase: PHASE.onward,
+    eyebrow: "Plus loin sur la route",
     title: "Réviser ensemble, demander de l'aide, être payé pour en donner.",
     body: "Des sessions de révision en direct où l'on peut appeler à l'aide sans attendre. Chaque aide apportée rapporte des points monétisables.",
   },
@@ -64,7 +64,9 @@ export function Journey() {
   return (
     <div ref={containerRef} className="relative h-[600vh]">
       <div className="sticky top-0 h-dvh overflow-hidden">
-        <div ref={roadRef} className="absolute inset-0 opacity-0">
+        {/* Opaque, so once the road is fully up the pinned photograph behind it
+            is covered rather than ghosting through the scrims. */}
+        <div ref={roadRef} className="absolute inset-0 bg-neutral-950 opacity-0">
           <RoadScene
             progress={readProgress}
             className="pointer-events-none absolute inset-0 z-0"

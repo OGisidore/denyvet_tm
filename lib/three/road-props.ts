@@ -10,13 +10,24 @@ import * as THREE from "three";
 
 const UP = new THREE.Vector3(0, 1, 0);
 const FALLBACK_UP = new THREE.Vector3(0, 0, 1);
+const ORIGIN = new THREE.Vector3();
+
+/* Scratch objects. Traffic is re-placed every frame, so allocating a Matrix4
+ * and a Quaternion per car per frame would hand the collector a steady diet
+ * of garbage for no reason. */
+const _tangent = new THREE.Vector3();
+const _side = new THREE.Vector3();
+const _position = new THREE.Vector3();
+const _rotation = new THREE.Matrix4();
+const _quaternion = new THREE.Quaternion();
 
 /** The sideways direction at a point on a curve, safe where it climbs. */
 function sideAt(curve: THREE.Curve<THREE.Vector3>, t: number) {
-  const tangent = curve.getTangentAt(t).normalize();
-  const side = new THREE.Vector3().crossVectors(tangent, UP);
-  if (side.lengthSq() < 1e-8) side.crossVectors(tangent, FALLBACK_UP);
-  return { tangent, side: side.normalize() };
+  curve.getTangentAt(t, _tangent).normalize();
+  _side.crossVectors(_tangent, UP);
+  if (_side.lengthSq() < 1e-8) _side.crossVectors(_tangent, FALLBACK_UP);
+  _side.normalize();
+  return { tangent: _tangent, side: _side };
 }
 
 function place(
@@ -28,12 +39,11 @@ function place(
   height: number,
   scale: THREE.Vector3,
 ) {
-  const position = point.clone().addScaledVector(side, lateral);
-  position.y += height;
-  const quaternion = new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().lookAt(new THREE.Vector3(), tangent, UP),
-  );
-  matrix.compose(position, quaternion, scale);
+  _position.copy(point).addScaledVector(side, lateral);
+  _position.y += height;
+  _rotation.lookAt(ORIGIN, tangent, UP);
+  _quaternion.setFromRotationMatrix(_rotation);
+  matrix.compose(_position, _quaternion, scale);
 }
 
 export type Props = {
@@ -130,6 +140,7 @@ export function createTraffic(
   const matrix = new THREE.Matrix4();
   const one = new THREE.Vector3(1, 1, 1);
   const lightScale = new THREE.Vector3(1, 1, 1);
+  const lamp = new THREE.Vector3();
 
   function update(time: number) {
     cars.forEach((car, i) => {
@@ -145,12 +156,12 @@ export function createTraffic(
       bodies.setMatrixAt(i, matrix);
 
       const nose = forward ? 1.9 : -1.9;
-      const lit = point.clone().addScaledVector(tangent, nose);
-      place(matrix, lit, side, tangent, car.lane, 0.6, lightScale);
+      lamp.copy(point).addScaledVector(tangent, nose);
+      place(matrix, lamp, side, tangent, car.lane, 0.6, lightScale);
       heads.setMatrixAt(i, matrix);
 
-      const back = point.clone().addScaledVector(tangent, -nose);
-      place(matrix, back, side, tangent, car.lane, 0.6, lightScale);
+      lamp.copy(point).addScaledVector(tangent, -nose);
+      place(matrix, lamp, side, tangent, car.lane, 0.6, lightScale);
       tails.setMatrixAt(i, matrix);
     });
     bodies.instanceMatrix.needsUpdate = true;
@@ -175,6 +186,75 @@ export function createTraffic(
       bodies.dispose();
       heads.dispose();
       tails.dispose();
+    },
+  };
+}
+
+const SIGNAL_HEIGHT = 6.2;
+
+/**
+ * A traffic signal on a mast beside the road, at the end of a curve.
+ *
+ * It marks the beats where the drive holds: without something to stop for,
+ * a pause in the middle of a road reads as a stall rather than a moment.
+ */
+export function createSignal(
+  curve: THREE.Curve<THREE.Vector3>,
+  width: number,
+): Props {
+  const group = new THREE.Group();
+  const made: { dispose(): void }[] = [];
+
+  /* Stand it past the end of the curve, so it faces the camera that holds
+   * there rather than sitting beside or behind it. */
+  const point = curve.getPointAt(1);
+  const { tangent, side } = sideAt(curve, 1);
+  const base = point
+    .clone()
+    .addScaledVector(tangent, 11)
+    .addScaledVector(side, width / 2 + 1.4);
+
+  const dark = new THREE.MeshBasicMaterial({ color: 0x24201c });
+  made.push(dark);
+
+  const mastGeometry = new THREE.BoxGeometry(0.26, SIGNAL_HEIGHT, 0.26);
+  const mast = new THREE.Mesh(mastGeometry, dark);
+  mast.position.copy(base).setY(base.y + SIGNAL_HEIGHT / 2);
+  made.push(mastGeometry);
+  group.add(mast);
+
+  const housingGeometry = new THREE.BoxGeometry(1, 2.6, 0.9);
+  const housing = new THREE.Mesh(housingGeometry, dark);
+  housing.position.copy(base).setY(base.y + SIGNAL_HEIGHT);
+  housing.lookAt(housing.position.clone().addScaledVector(tangent, -1));
+  made.push(housingGeometry);
+  group.add(housing);
+
+  /* Green is lit: the drive is held by the story, not by the rules of the
+   * road, and a red light would say the opposite of "carry on". */
+  const lensGeometry = new THREE.SphereGeometry(0.4, 10, 8);
+  made.push(lensGeometry);
+  const lenses: [number, number][] = [
+    [0x3a1414, 0.85],
+    [0x3a3014, 0],
+    [0x5bff8f, -0.85],
+  ];
+  lenses.forEach(([color, offset]) => {
+    const material = new THREE.MeshBasicMaterial({ color, toneMapped: false });
+    made.push(material);
+    const lens = new THREE.Mesh(lensGeometry, material);
+    lens.position
+      .copy(housing.position)
+      .addScaledVector(tangent, -0.75)
+      .setY(housing.position.y + offset);
+    group.add(lens);
+  });
+
+  return {
+    group,
+    update() {},
+    dispose() {
+      made.forEach((item) => item.dispose());
     },
   };
 }
