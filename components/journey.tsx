@@ -103,7 +103,7 @@ export function Journey() {
     <div ref={containerRef} className="relative h-[600vh]">
       <div
         ref={paneRef}
-        className="sticky top-0 h-dvh overflow-hidden will-change-transform"
+        className="sticky top-0 h-dvh overflow-hidden"
       >
         {/* Opaque, so once the road is fully up the pinned photograph behind it
             is covered rather than ghosting through the scrims. */}
