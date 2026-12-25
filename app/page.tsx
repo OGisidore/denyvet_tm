@@ -1,6 +1,7 @@
 import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
 import { Journey } from "@/components/journey";
+import { Takeoff } from "@/components/takeoff";
 
 export default function Home() {
   return (
@@ -24,6 +25,7 @@ export default function Home() {
           </div>
           <Journey />
         </div>
+        <Takeoff />
       </main>
     </div>
   );

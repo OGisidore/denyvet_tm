@@ -31,6 +31,9 @@ const fragmentShader = /* glsl */ `
   uniform float uDashCount;
   uniform float uDashRatio;
   uniform float uOpacity;
+  uniform vec3 uPool;
+  uniform float uLampCount;
+  uniform float uLampInset;
 
   varying vec2 vUv;
   #include <fog_pars_fragment>
@@ -40,6 +43,11 @@ const fragmentShader = /* glsl */ `
     float d = abs(coord - center);
     float aa = fwidth(coord) * 1.5 + 1e-5;
     return 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, d);
+  }
+
+  /* Cheap value noise. Only ever sampled at close range. */
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
   }
 
   void main() {
@@ -59,7 +67,23 @@ const fragmentShader = /* glsl */ `
     float dash = 1.0 - smoothstep(uDashRatio - aa, uDashRatio + aa, cycle);
     float centre = stripe(vUv.x, 0.5, uLineWidth) * dash;
 
+    /* Each lamp throws a pool of light onto the tarmac under its arm. A
+     * night road lit only from its edges reads as a tunnel; these are what
+     * make it read as a surface you are driving on. */
+    float phase = abs(fract(vUv.y * uLampCount) - 0.5);
+    float alongPool = 1.0 - smoothstep(0.02, 0.5, phase);
+    float nearLeft = 1.0 - smoothstep(0.0, 0.62, abs(vUv.x - uLampInset));
+    float nearRight = 1.0 - smoothstep(0.0, 0.62, abs(vUv.x - (1.0 - uLampInset)));
+    color += uPool * alongPool * clamp(nearLeft + nearRight, 0.0, 1.0);
+
     color = mix(color, uPaint, clamp(edges + centre, 0.0, 1.0));
+
+    /* Grain, faded out as the surface tilts away. Tarmac that keeps its
+     * speckle into the distance shimmers as the camera moves; this way the
+     * texture is only ever where the eye can resolve it. */
+    float detail = 1.0 - smoothstep(0.0004, 0.0035, fwidth(vUv.y));
+    float grain = hash(floor(vUv * vec2(180.0, 2200.0)));
+    color *= 1.0 + (grain - 0.5) * 0.26 * detail;
 
     gl_FragColor = vec4(color, uOpacity);
     #include <fog_fragment>
@@ -83,6 +107,9 @@ export function createRoadMaterial() {
         uDashCount: { value: 90 },
         uDashRatio: { value: 0.45 },
         uOpacity: { value: 1 },
+        uPool: { value: new THREE.Color("#53381c") },
+        uLampCount: { value: 12 },
+        uLampInset: { value: 0.12 },
       },
     ]),
   });

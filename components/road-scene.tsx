@@ -96,6 +96,7 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
       segments: number,
       lift = 0,
     ) => {
+      const spacing = dense ? 13 : 20;
       const surface = ribbon(curve, width, segments);
       if (lift) surface.translate(0, lift, 0);
       disposables.push(surface);
@@ -108,6 +109,14 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
         8,
         Math.round(curve.getLength() / 4),
       );
+      /* The pools of light on the tarmac have to land under the real lamps,
+       * so both are derived from the same spacing and the same arm reach. */
+      material.uniforms.uLampCount.value = Math.max(
+        2,
+        Math.floor(curve.getLength() / spacing),
+      );
+      const headAt = width / 2 + 1.1 - 2.4;
+      material.uniforms.uLampInset.value = (width / 2 - headAt) / width;
       disposables.push(material);
       scene.add(new THREE.Mesh(surface, material));
 
@@ -125,7 +134,7 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
         scene.add(new THREE.Mesh(rail, railMaterial));
       }
 
-      const lamps = createLamps(curve, width, dense ? 13 : 20);
+      const lamps = createLamps(curve, width, spacing);
       props.push(lamps);
       scene.add(lamps.group);
     };

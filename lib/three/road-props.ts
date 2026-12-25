@@ -52,7 +52,11 @@ export type Props = {
   dispose(): void;
 };
 
-const POST_HEIGHT = 5.5;
+const POST_HEIGHT = 8;
+/* How far the arm reaches in over the tarmac. Motorway lamps lean over the
+ * carriageway rather than standing straight up beside it, and the lean is
+ * most of what reads as "motorway" from inside a car. */
+const ARM_REACH = 2.4;
 
 export function createLamps(
   curve: THREE.Curve<THREE.Vector3>,
@@ -63,13 +67,16 @@ export function createLamps(
 
   const postGeometry = new THREE.BoxGeometry(0.22, POST_HEIGHT, 0.22);
   const postMaterial = new THREE.MeshBasicMaterial({ color: 0x2a2118 });
-  const headGeometry = new THREE.SphereGeometry(0.72, 10, 8);
+  const armGeometry = new THREE.BoxGeometry(ARM_REACH, 0.14, 0.14);
+  const armMaterial = new THREE.MeshBasicMaterial({ color: 0x2a2118 });
+  const headGeometry = new THREE.SphereGeometry(0.34, 10, 8);
   const headMaterial = new THREE.MeshBasicMaterial({
     color: 0xffd9a0,
     toneMapped: false,
   });
 
   const posts = new THREE.InstancedMesh(postGeometry, postMaterial, count);
+  const arms = new THREE.InstancedMesh(armGeometry, armMaterial, count);
   const heads = new THREE.InstancedMesh(headGeometry, headMaterial, count);
 
   const matrix = new THREE.Matrix4();
@@ -82,23 +89,33 @@ export function createLamps(
     const point = curve.getPointAt(t);
     const { tangent, side } = sideAt(curve, t);
 
+    const inward = offset > 0 ? -1 : 1;
+
     place(matrix, point, side, tangent, offset, POST_HEIGHT / 2, one);
     posts.setMatrixAt(i, matrix);
 
-    place(matrix, point, side, tangent, offset, POST_HEIGHT, one);
+    const armAt = offset + (inward * ARM_REACH) / 2;
+    place(matrix, point, side, tangent, armAt, POST_HEIGHT, one);
+    arms.setMatrixAt(i, matrix);
+
+    const headAt = offset + inward * ARM_REACH;
+    place(matrix, point, side, tangent, headAt, POST_HEIGHT - 0.12, one);
     heads.setMatrixAt(i, matrix);
   }
   posts.instanceMatrix.needsUpdate = true;
+  arms.instanceMatrix.needsUpdate = true;
   heads.instanceMatrix.needsUpdate = true;
 
   const group = new THREE.Group();
-  group.add(posts, heads);
+  group.add(posts, arms, heads);
 
   return {
     group,
     update() {},
     dispose() {
       postGeometry.dispose();
+      armGeometry.dispose();
+      armMaterial.dispose();
       postMaterial.dispose();
       headGeometry.dispose();
       headMaterial.dispose();
