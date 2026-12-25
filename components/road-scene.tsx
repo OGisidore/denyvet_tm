@@ -11,6 +11,7 @@ import { PHASE, phaseAt } from "@/lib/scroll/progress";
 import { cameraAt, createRoad } from "@/lib/three/road-curves";
 import { ribbon } from "@/lib/three/road-geometry";
 import { createRailMaterial, createRoadMaterial } from "@/lib/three/road-material";
+import { createLamps, createTraffic, type Props } from "@/lib/three/road-props";
 
 type RoadSceneProps = {
   /** Reads journey progress, 0 to 1. Polled inside the animation frame. */
@@ -71,6 +72,12 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
     composer.addPass(new OutputPass());
 
     const disposables: { dispose(): void }[] = [];
+    const props: Props[] = [];
+
+    /* A phone draws the same journey with a thinner population: the camera
+     * sees less of the road at once, so the loss is barely visible and the
+     * frame budget is a different thing entirely. */
+    const dense = window.innerWidth > 900;
 
     /* ---- the road ---------------------------------------------------- */
 
@@ -117,6 +124,15 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
         disposables.push(rail);
         scene.add(new THREE.Mesh(rail, railMaterial));
       }
+
+      const lamps = createLamps(curve, width, dense ? 13 : 20);
+      const traffic = createTraffic(
+        curve,
+        width,
+        Math.max(2, Math.round((curve.getLength() / (dense ? 16 : 28)))),
+      );
+      props.push(lamps, traffic);
+      scene.add(lamps.group, traffic.group);
     };
 
     lay(road.trunk, TRUNK_WIDTH, 240);
@@ -147,11 +163,21 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
     let raf = 0;
     let visible = true;
     let last = performance.now();
+    let elapsed = 0;
 
     function render() {
       const now = performance.now();
       const delta = Math.min((now - last) / 1000, 0.1);
       last = now;
+
+      /* Traffic runs on its own clock, not on the scroll: a road where cars
+       * only move when you scroll reads as broken. Frozen under reduced
+       * motion, where the journey still advances because the reader drives
+       * it themselves. */
+      if (!reduceMotion) {
+        elapsed += delta;
+        props.forEach((item) => item.update(elapsed));
+      }
 
       const { phase, local } = phaseAt(progress());
       const pose = cameraAt(road, phase, local);
@@ -210,6 +236,7 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      props.forEach((item) => item.dispose());
       disposables.forEach((item) => item.dispose());
       composer.dispose();
       renderer.dispose();

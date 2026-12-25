@@ -69,7 +69,7 @@ export function Journey() {
             later, wherever the camera is. This keeps it readable. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-neutral-950 via-neutral-950/70 via-30% to-transparent"
+          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-neutral-950/95 via-neutral-950/45 via-28% to-transparent"
         />
 
         <div className="relative z-10 mx-auto flex h-full max-w-[1600px] items-center px-5 sm:px-8">
