@@ -1,6 +1,12 @@
 import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
 import { Journey } from "@/components/journey";
+import { Contrast } from "@/components/contrast";
+import { Faq } from "@/components/faq";
+import { Inspirations } from "@/components/inspirations";
+import { SiteFooter } from "@/components/site-footer";
+import { Stats } from "@/components/stats";
+import { Stories } from "@/components/stories";
 import { Takeoff } from "@/components/takeoff";
 
 export default function Home() {
@@ -26,7 +32,13 @@ export default function Home() {
           <Journey />
         </div>
         <Takeoff />
+        <Contrast />
+        <Stats />
+        <Stories />
+        <Inspirations />
+        <Faq />
       </main>
+      <SiteFooter />
     </div>
   );
 }
