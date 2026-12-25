@@ -49,6 +49,37 @@ describe("cameraAt", () => {
     expect(cameraAt(road, PHASE.trunk, 0.5).position.y).toBeGreaterThan(onRoad);
   });
 
+  /* getPointAt clamps at 1, so a naive lookahead at the end of a curve
+   * returns the camera's own position and the camera stares at its feet. */
+  test("still looks ahead at the very end of a curve", () => {
+    const { position, lookAt } = cameraAt(road, PHASE.trunk, 1);
+    const flat = position.clone();
+    flat.y = lookAt.y;
+    expect(flat.distanceTo(lookAt)).toBeGreaterThan(1);
+  });
+
+  test("looks into the fork rather than straight down at the junction", () => {
+    const { position, lookAt } = cameraAt(road, PHASE.junction, 0.5);
+    const flat = position.clone();
+    flat.y = lookAt.y;
+    expect(flat.distanceTo(lookAt)).toBeGreaterThan(1);
+  });
+
+  /* The flyover is the breath between two products. Following the transfer
+   * curve's tangent points the camera at empty sky; it has to keep the
+   * interchange in frame, which is the whole reason for the move. */
+  test("keeps the interchange in frame throughout the flyover", () => {
+    const fork = road.trunk.getPointAt(1);
+    [0, 0.25, 0.5, 0.75, 1].forEach((local) => {
+      expect(cameraAt(road, PHASE.flyover, local).lookAt.distanceTo(fork)).toBeLessThan(6);
+    });
+  });
+
+  test("climbs well above the road during the flyover", () => {
+    const high = cameraAt(road, PHASE.flyover, 0.5).position.y;
+    expect(high).toBeGreaterThan(20);
+  });
+
   test("holds still at the junction", () => {
     const a = cameraAt(road, PHASE.junction, 0).position;
     const b = cameraAt(road, PHASE.junction, 1).position;
