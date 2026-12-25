@@ -15,8 +15,15 @@ export default function Home() {
       />
       <Header />
       <main className="relative">
-        <Hero />
-        <Journey />
+        {/* The hero stays pinned for the whole journey so the road can come
+            up over it. Once the road is opaque the photograph is hidden; it
+            is never unloaded, so scrolling back restores it. */}
+        <div className="relative">
+          <div className="sticky top-0 h-dvh overflow-hidden">
+            <Hero />
+          </div>
+          <Journey />
+        </div>
       </main>
     </div>
   );

@@ -93,7 +93,6 @@ export function createRailMaterial() {
   return new THREE.MeshBasicMaterial({
     color: new THREE.Color("#FF9B18"),
     transparent: true,
-    opacity: 0,
     depthWrite: false,
     fog: false,
     toneMapped: false,

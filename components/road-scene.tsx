@@ -7,7 +7,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 
-import { PHASE, phaseAt } from "@/lib/scroll/progress";
+import { phaseAt } from "@/lib/scroll/progress";
 import { cameraAt, createRoad } from "@/lib/three/road-curves";
 import { ribbon } from "@/lib/three/road-geometry";
 import { createRailMaterial, createRoadMaterial } from "@/lib/three/road-material";
@@ -191,9 +191,6 @@ export function RoadScene({ progress, className }: RoadSceneProps) {
       aim.lerp(pose.lookAt, ease);
       camera.position.copy(target);
       camera.lookAt(aim);
-
-      /* The rails come up during the match cut, as the photograph goes down. */
-      railMaterial.opacity = phase === PHASE.cut ? local : 1;
 
       composer.render();
     }

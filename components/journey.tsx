@@ -31,6 +31,7 @@ const stops = [
 
 export function Journey() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const roadRef = useRef<HTMLDivElement>(null);
   const readProgress = useScrollProgress(containerRef);
   const [phase, setPhase] = useState<number>(PHASE.cut);
 
@@ -42,7 +43,15 @@ export function Journey() {
     let current = -1;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const next = phaseAt(readProgress()).phase;
+      const { phase: next, local } = phaseAt(readProgress());
+
+      /* The match cut. The road rises over the photograph, which is still
+       * pinned underneath. The rails are lit from the first frame, and they
+       * are the brightest thing in the scene, so they are what the eye picks
+       * up first — landing where the photograph's light trails were. */
+      const road = roadRef.current;
+      if (road) road.style.opacity = String(next === PHASE.cut ? local : 1);
+
       if (next !== current) {
         current = next;
         setPhase(next);
@@ -55,22 +64,24 @@ export function Journey() {
   return (
     <div ref={containerRef} className="relative h-[600vh]">
       <div className="sticky top-0 h-dvh overflow-hidden">
-        <RoadScene
-          progress={readProgress}
-          className="pointer-events-none absolute inset-0 z-0"
-        />
+        <div ref={roadRef} className="absolute inset-0 opacity-0">
+          <RoadScene
+            progress={readProgress}
+            className="pointer-events-none absolute inset-0 z-0"
+          />
 
-        {/* Settles the road under the header and over the next section. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-neutral-950/85 via-transparent to-neutral-950/90"
-        />
-        {/* The copy sits left and a glowing rail will cross it sooner or
-            later, wherever the camera is. This keeps it readable. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-neutral-950/95 via-neutral-950/45 via-28% to-transparent"
-        />
+          {/* Settles the road under the header and over the next section. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-neutral-950/85 via-transparent to-neutral-950/90"
+          />
+          {/* The copy sits left and a glowing rail will cross it sooner or
+              later, wherever the camera is. This keeps it readable. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-neutral-950/95 via-neutral-950/45 via-28% to-transparent"
+          />
+        </div>
 
         <div className="relative z-10 mx-auto flex h-full max-w-[1600px] items-center px-5 sm:px-8">
           {stops.map((stop) => (
