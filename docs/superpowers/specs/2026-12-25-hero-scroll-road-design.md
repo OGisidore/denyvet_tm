@@ -133,6 +133,12 @@ passage de l'une à l'autre est un raccord, décrit plus bas.
                             ▲  P0 : vue aérienne, hero
 ```
 
+> **Révisé pendant la construction.** Le propriétaire a demandé de rester dans
+> le véhicule : plus de survol, et aucun retour sur une autre voie. Les phases
+> P4 et P5 ci-dessous sont remplacées par un second feu puis une continuation
+> de la même route. La voie de gauche reste construite, mais n'est jamais
+> empruntée : elle existe pour que la fourche se lise comme une fourche.
+
 | Phase | Ce qu'on voit | Ce qui est à l'écran |
 |---|---|---|
 | P0 | **La photographie**, intacte : vue aérienne, bloom, pulsation, grain | Hero : titre, wordmark |
