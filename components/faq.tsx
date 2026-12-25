@@ -1,4 +1,5 @@
 import { Section } from "@/components/section";
+import { TextReveal } from "@/lib/animation";
 
 /* Placeholder: the owner writes the final answers. */
 const questions = [
@@ -27,30 +28,33 @@ const questions = [
 export function Faq() {
   return (
     <Section label="Questions fréquentes">
-      <h2 className="max-w-[16ch] text-h3 leading-[1.05] tracking-[-0.03em] text-white">
+      <TextReveal
+        as="h2"
+        className="max-w-[16ch] text-h3 leading-[1.05] tracking-[-0.03em] text-ink"
+      >
         Les questions qui reviennent.
-      </h2>
+      </TextReveal>
 
       {/* Native disclosure: open/close, keyboard and screen-reader behaviour
           come from the browser rather than from script we would have to keep
           correct. */}
-      <div className="mt-section-sm border-t border-white/10">
+      <div className="mt-section-sm border-t border-ink/10">
         {questions.map((item) => (
-          <details key={item.q} className="group border-b border-white/10">
+          <details key={item.q} className="group border-b border-ink/10">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-left [&::-webkit-details-marker]:hidden">
-              <span className="text-h5 tracking-[-0.015em] text-white">
+              <span className="text-h5 tracking-[-0.015em] text-ink">
                 {item.q}
               </span>
               <span
                 aria-hidden="true"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.07] transition-transform duration-300 group-open:rotate-45"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-ink/[0.07] transition-transform duration-300 group-open:rotate-45"
               >
-                <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-white/70 stroke-[1.5]">
+                <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-ink/70 stroke-[1.5]">
                   <path d="M8 3v10M3 8h10" strokeLinecap="round" />
                 </svg>
               </span>
             </summary>
-            <p className="max-w-[62ch] pr-14 pb-7 text-body leading-relaxed text-white/55">
+            <p className="max-w-[62ch] pr-14 pb-7 text-body leading-relaxed text-ink/55">
               {item.a}
             </p>
           </details>

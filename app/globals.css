@@ -2,9 +2,39 @@
 @import "../lib/animation/tokens.css";
 @import "../lib/animation/animations.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Two themes, one page. The reference site runs the whole document on a
+ * single set of semantic names and flips them per section with data-theme;
+ * the header then samples whatever sits under it and changes with it. That
+ * is what makes the hand-off from the drive to the page below read as one
+ * move rather than two pages stitched together.
+ *
+ * Only two names do the work: ink (everything you read) and canvas
+ * (everything you read it on). Opacity modifiers carry the rest, so
+ * text-ink/60 is muted in both themes without a second token.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --color-fg: #0d0d0d;
+  --color-bg: #fcfcfc;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-fg: #f1f2f3;
+  --color-bg: #0a0a0a;
+}
+
+[data-theme] {
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+}
+
+/* An overlay borrows the colours of whatever it is over, never its fill. */
+[data-theme][data-theme-overlay] {
+  background-color: transparent;
+  transition: color var(--duration) var(--ease-custom);
 }
 
 /* The type and spacing scale, matched to the reference site so the whole
@@ -25,22 +55,15 @@
   --spacing-section-xs: clamp(1.5rem, 1.40714rem + 0.380952vw, 1.75rem);
 }
 
+/* inline, so the utilities point at the live variable rather than copying
+   today's value — which is the whole point of switching theme at runtime. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-ink: var(--color-fg);
+  --color-canvas: var(--color-bg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }

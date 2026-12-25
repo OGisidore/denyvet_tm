@@ -23,7 +23,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body data-theme="dark" className="min-h-full flex flex-col">
+        {/* Reveals start hidden in CSS so nothing flashes before the
+            observer runs. Without scripting there is no observer, so put
+            them back rather than leaving the page blank. */}
+        <noscript>
+          <style>{`[data-text-reveal] [data-split-item]{opacity:1!important}`}</style>
+        </noscript>
+        {children}
+      </body>
     </html>
   );
 }

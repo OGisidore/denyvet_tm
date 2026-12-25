@@ -1,4 +1,5 @@
 import { Eyebrow, Section } from "@/components/section";
+import { TextReveal } from "@/lib/animation";
 
 /* Placeholder: real people, real words, real numbers — all for the owner to
    supply. Bracketed values ship as brackets so nothing invented reads as
@@ -19,9 +20,12 @@ export function Stories() {
   return (
     <Section label="Histoires d'utilisateurs">
       <Eyebrow>Histoires</Eyebrow>
-      <h2 className="mt-5 max-w-[18ch] text-h3 leading-[1.05] tracking-[-0.03em] text-white">
+      <TextReveal
+        as="h2"
+        className="mt-5 max-w-[18ch] text-h3 leading-[1.05] tracking-[-0.03em] text-ink"
+      >
         Ça commence par une habitude, un soir de semaine.
-      </h2>
+      </TextReveal>
 
       {/* A scroller rather than a carousel: it keeps the keyboard, the
           trackpad and the screen reader working without a line of script. */}
@@ -29,23 +33,23 @@ export function Stories() {
         {stories.map((s, i) => (
           <li
             key={i}
-            className="w-[min(85vw,24rem)] shrink-0 snap-start rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8"
+            className="w-[min(85vw,24rem)] shrink-0 snap-start rounded-3xl border border-ink/10 bg-ink/[0.03] p-6 sm:p-8"
           >
-            <p className="text-h5 tracking-[-0.02em] text-white">{s.name}</p>
-            <p className="mt-2 text-body text-white/50">{s.bio}</p>
+            <p className="text-h5 tracking-[-0.02em] text-ink">{s.name}</p>
+            <p className="mt-2 text-body text-ink/50">{s.bio}</p>
 
-            <dl className="mt-8 space-y-3 border-t border-white/10 pt-6">
+            <dl className="mt-8 space-y-3 border-t border-ink/10 pt-6">
               {fields.map(([label, value]) => (
                 <div key={label} className="flex items-baseline justify-between gap-4">
-                  <dt className="text-body-xs text-white/40">{label}</dt>
-                  <dd className="text-body text-white/80">{value}</dd>
+                  <dt className="text-body-xs text-ink/40">{label}</dt>
+                  <dd className="text-body text-ink/80">{value}</dd>
                 </div>
               ))}
             </dl>
 
             <a
               href="#"
-              className="mt-8 inline-flex items-center gap-2 text-body text-white/70 transition-colors hover:text-white"
+              className="mt-8 inline-flex items-center gap-2 text-body text-ink/70 transition-colors hover:text-ink"
             >
               Commencer comme [Prénom]
               <span aria-hidden="true">&rarr;</span>

@@ -43,5 +43,5 @@ export const Sparkle = ({ className }: { className?: string }) => {
 }
 
 export const focusRing =
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 export const ease = "ease-[var(--ease-custom)] duration-[var(--duration)]";

@@ -21,6 +21,20 @@
   --stagger-roll: 16ms; /* per character, hover roll */
   --stagger-char: 20ms; /* per character, reveal */
   --stagger-item: 60ms; /* per list item, reveal */
+
+  /*
+   * Text reveal. Words (or characters) slide up out of a mask while the
+   * whole line un-blurs. The stagger is budgeted rather than fixed: a long
+   * line tightens it so the sentence still lands in one beat.
+   */
+  --tr-slide: 0.55s;
+  --tr-slide-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --tr-from: 130%;
+  --tr-spread: 0.26s; /* total budget shared by every item */
+  --tr-stagger-min: 8ms;
+  --tr-stagger-max: 30ms;
+  --tr-blur-time: 0.35s;
+  --tr-blur-ratio: 0.08; /* of the element's own font-size */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -33,5 +47,13 @@
     --stagger-roll: 0ms;
     --stagger-char: 0ms;
     --stagger-item: 0ms;
+
+    --tr-slide: 0s;
+    --tr-blur-time: 0s;
+    --tr-from: 0%;
+    --tr-spread: 0s;
+    --tr-stagger-min: 0ms;
+    --tr-stagger-max: 0ms;
+    --tr-blur-ratio: 0;
   }
 }

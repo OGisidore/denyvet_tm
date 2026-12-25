@@ -431,3 +431,128 @@
     transform: translateX(-50%);
   }
 }
+
+/*
+ * Text reveal.
+ *
+ * Every item slides up out of its own mask while the whole block un-blurs.
+ * The two run on different clocks on purpose: the blur is one short pass
+ * over the sentence, the slide is per item, so a line arrives as a line
+ * rather than as a row of independent words.
+ *
+ * The items start hidden in CSS, not in script, so nothing flashes before
+ * the observer runs. Without JavaScript the <noscript> rule in the layout
+ * puts them back.
+ */
+@layer components {
+  [data-text-reveal] {
+    --tr-blur: calc(var(--tr-blur-ratio) * 1em);
+    --tr-stagger: clamp(
+      var(--tr-stagger-min),
+      calc(var(--tr-spread) / var(--tr-count, 1)),
+      var(--tr-stagger-max)
+    );
+  }
+
+  /* The mask is grown by the same amount it is padded, so ascenders and
+     descenders are not clipped while the slide still has an edge to come
+     out from. */
+  [data-tr-mask] {
+    display: inline-block;
+    overflow: hidden;
+    margin: -0.14em -0.06em;
+    padding: 0.14em 0.06em;
+    vertical-align: top;
+  }
+
+  [data-text-reveal] [data-split-item] {
+    --tr-at: calc(var(--tr-delay, 0s) + var(--tr-i, 0) * var(--tr-stagger));
+    opacity: 0;
+  }
+
+  [data-text-reveal].is-inview {
+    animation: tr-blur var(--tr-blur-time) linear var(--tr-delay, 0s) backwards;
+  }
+
+  [data-text-reveal].is-inview [data-split-item] {
+    opacity: 1;
+    animation: tr-slide var(--tr-slide) var(--tr-slide-ease) var(--tr-at) backwards;
+  }
+}
+
+@keyframes tr-blur {
+  from {
+    filter: blur(var(--tr-blur));
+  }
+  to {
+    filter: blur(0);
+  }
+}
+
+@keyframes tr-slide {
+  from {
+    transform: translateY(var(--tr-from));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-text-reveal],
+  [data-text-reveal] [data-split-item] {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
+
+/* Progressive blur strip (see top-blur.tsx). Each layer blurs harder and is
+   masked to a band a quarter further down, so the four together read as one
+   gradient of blur rather than four steps. */
+@layer components {
+  .anim-top-blur {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 40;
+    width: 100%;
+    height: 10vh;
+    pointer-events: none;
+    user-select: none;
+    --blur-step: 25%;
+  }
+
+  .anim-top-blur > * {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    backdrop-filter: blur(var(--blur, 0));
+    -webkit-backdrop-filter: blur(var(--blur, 0));
+    --start: calc(var(--index, 0) * var(--blur-step));
+    mask-image: linear-gradient(
+      to top,
+      transparent var(--start),
+      #000 calc(var(--start) + var(--blur-step)),
+      #000 calc(var(--start) + var(--blur-step) * 2),
+      transparent calc(var(--start) + var(--blur-step) * 3)
+    );
+  }
+
+  .anim-top-blur > :first-child {
+    --index: 0;
+    --blur: 0.05rem;
+  }
+  .anim-top-blur > :nth-child(2) {
+    --index: 1;
+    --blur: 0.1rem;
+  }
+  .anim-top-blur > :nth-child(3) {
+    --index: 2;
+    --blur: 0.2rem;
+  }
+  .anim-top-blur > :nth-child(4) {
+    --index: 3;
+    --blur: 0.4rem;
+  }
+}

@@ -18,5 +18,5 @@ export function Section({
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-body-xs text-white/40">{children}</p>;
+  return <p className="text-body-xs text-ink/40">{children}</p>;
 }
