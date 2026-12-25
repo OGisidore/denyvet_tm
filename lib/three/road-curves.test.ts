@@ -50,9 +50,22 @@ describe("cameraAt", () => {
     expect(lookAt.distanceTo(start)).toBeGreaterThan(position.distanceTo(start));
   });
 
-  test("rides above the road surface", () => {
+  /* The shot is from inside a car. The road is 11 units across for two lanes
+   * each way, so a unit is a little over a metre and a driver's eye sits
+   * near 1.2 of them. Anything much higher reads as a bus or a drone. */
+  test("rides at a driver's eye height, not a roof's", () => {
     const onRoad = road.trunk.getPointAt(0.5).y;
-    expect(cameraAt(road, PHASE.trunk, 0.5).position.y).toBeGreaterThan(onRoad);
+    const eye = cameraAt(road, PHASE.trunk, 0.5).position.y - onRoad;
+    expect(eye).toBeGreaterThan(0.9);
+    expect(eye).toBeLessThan(2);
+  });
+
+  test("sits in a lane, not astride the centre line", () => {
+    const centre = road.trunk.getPointAt(0.5);
+    const { position } = cameraAt(road, PHASE.trunk, 0.5);
+    const lateral = Math.hypot(position.x - centre.x, position.z - centre.z);
+    expect(lateral).toBeGreaterThan(1);
+    expect(lateral).toBeLessThan(4);
   });
 
   /* getPointAt clamps at 1, so a naive lookahead at the end of a curve

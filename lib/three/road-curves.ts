@@ -63,11 +63,28 @@ export function createRoad(): Road {
   return { trunk, right, left, onward };
 }
 
-/** How high the camera rides above the tarmac. */
-const CAMERA_HEIGHT = 7.5;
+/*
+ * The shot is from inside a car. The road is 11 units across for two lanes
+ * each way, so a unit is a little over a metre: a driver's eye sits near 1.2
+ * of them, and the car keeps to its own lane rather than straddling the
+ * centre line.
+ */
+const CAMERA_HEIGHT = 1.35;
+const CAMERA_LANE = 2.6;
 
 /** How far down the road the camera looks, as a fraction of the curve. */
 const LOOKAHEAD = 0.09;
+
+const UP = new THREE.Vector3(0, 1, 0);
+const FALLBACK_UP = new THREE.Vector3(0, 0, 1);
+
+/** Sideways at a point on a curve, safe where the road climbs. */
+function sideAt(curve: THREE.CatmullRomCurve3, t: number) {
+  const tangent = curve.getTangentAt(t).normalize();
+  const side = new THREE.Vector3().crossVectors(tangent, UP);
+  if (side.lengthSq() < 1e-8) side.crossVectors(tangent, FALLBACK_UP);
+  return side.normalize();
+}
 
 function clamp01(value: number) {
   return Math.min(1, Math.max(0, value));
@@ -75,16 +92,26 @@ function clamp01(value: number) {
 
 function along(curve: THREE.CatmullRomCurve3, t: number) {
   const at = clamp01(t);
-  const position = curve.getPointAt(at);
+  const lane = sideAt(curve, at).multiplyScalar(CAMERA_LANE);
+  const position = curve.getPointAt(at).add(lane);
   position.y += CAMERA_HEIGHT;
 
+  /* The eyes follow the same lane, or the car would read as drifting across
+   * the road every time it looks ahead. */
   const ahead = at + LOOKAHEAD;
-  if (ahead <= 1) return { position, lookAt: curve.getPointAt(ahead) };
+  if (ahead <= 1) {
+    const lookAt = curve
+      .getPointAt(ahead)
+      .add(sideAt(curve, ahead).multiplyScalar(CAMERA_LANE));
+    lookAt.y += CAMERA_HEIGHT;
+    return { position, lookAt };
+  }
 
   /* getPointAt clamps at 1, so near the end of a curve a clamped lookahead
    * collapses onto the camera's own position and the camera stares at its
    * feet. Carry on past the end along the tangent instead. */
-  const end = curve.getPointAt(1);
+  const end = curve.getPointAt(1).add(sideAt(curve, 1).multiplyScalar(CAMERA_LANE));
+  end.y += CAMERA_HEIGHT;
   const tangent = curve.getTangentAt(1).normalize();
   const lookAt = end.addScaledVector(tangent, (ahead - 1) * curve.getLength());
   return { position, lookAt };
