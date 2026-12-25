@@ -1,4 +1,5 @@
 import { Header } from "@/components/header";
+import { Hero } from "@/components/hero";
 
 export default function Home() {
   return (
@@ -12,7 +13,9 @@ export default function Home() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_115%,rgba(120,118,112,0.35),transparent_55%)]"
       />
       <Header />
-      <main className="relative" />
+      <main className="relative">
+        <Hero />
+      </main>
     </div>
   );
 }

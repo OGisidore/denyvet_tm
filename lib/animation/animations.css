@@ -288,4 +288,146 @@
     --extra-delay: 0s;
     transform: scaleX(0);
   }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: intro
+   * An on-load reveal. The resting state is the visible one and the entry
+   * values live in @starting-style, so the content is readable with no
+   * JavaScript and nothing flashes before hydration. Set --intro-delay to
+   * stage several blocks.
+   * ------------------------------------------------------------------ */
+
+  .anim-intro {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+    transition:
+      opacity var(--duration-slow) var(--ease-custom) var(--intro-delay, 0s),
+      filter var(--duration-slow) var(--ease-custom) var(--intro-delay, 0s),
+      transform var(--duration-slow) var(--ease-custom) var(--intro-delay, 0s);
+  }
+
+  @starting-style {
+    .anim-intro {
+      opacity: 0;
+      filter: blur(0.4rem);
+      transform: translateY(0.6rem);
+    }
+  }
+
+  /* Same reveal, but per character. Pair with <SplitText>. */
+  .anim-intro-chars [data-split-item] {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(0, 0);
+    transition:
+      opacity var(--duration-slow) var(--ease-custom),
+      filter var(--duration-slow) var(--ease-custom),
+      transform var(--duration-slow) var(--ease-custom);
+    transition-delay: calc(
+      var(--intro-delay, 0s) + var(--char-index, 0) * var(--stagger-char)
+    );
+  }
+
+  @starting-style {
+    .anim-intro-chars [data-split-item] {
+      opacity: 0;
+      filter: blur(0.5rem);
+      transform: translate(-20%, 120%);
+    }
+  }
+
+  /* A single element popping in from nothing. */
+  .anim-pop {
+    transform: scale(1);
+    transform-origin: center bottom;
+    transition: transform var(--duration-slower) var(--ease-out-expo)
+      calc(var(--intro-delay, 0s) + var(--item-index, 0) * var(--stagger-item));
+  }
+
+  @starting-style {
+    .anim-pop {
+      transform: scale(0);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: marquee
+   * Two identical groups scrolling as one. The track moves exactly half
+   * its width, so the loop has no seam. Both groups must be the same
+   * width, which means the gap belongs inside a group, never on the track.
+   * ------------------------------------------------------------------ */
+
+  .anim-marquee {
+    --marquee-fade: 15%;
+    position: relative;
+    overflow: clip;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 var(--marquee-fade),
+      #000 calc(100% - var(--marquee-fade)),
+      transparent 100%
+    );
+  }
+
+  .anim-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: anim-marquee-scroll var(--marquee-duration, 30s) linear infinite;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .anim-marquee-track {
+      animation: none;
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Effect: icon swap
+   * Two icon slots either side of a label. The resting one collapses and
+   * the other opens on hover, so the icon reads as crossing the button.
+   * Width animates through grid-template-columns, which interpolates
+   * cleanly where width: auto does not.
+   * ------------------------------------------------------------------ */
+
+  .anim-icon-swap {
+    display: grid;
+    grid-template-columns: minmax(0, 0fr);
+    overflow: hidden;
+    transition: grid-template-columns var(--duration-medium) var(--ease-out-expo);
+  }
+
+  .anim-icon-swap > * {
+    min-width: 0;
+  }
+
+  .anim-icon-swap[data-slot="rest"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (hover: hover) {
+    .anim-roll-trigger:hover .anim-icon-swap[data-slot="rest"] {
+      grid-template-columns: minmax(0, 0fr);
+    }
+
+    .anim-roll-trigger:hover .anim-icon-swap[data-slot="hover"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .anim-roll-trigger:focus-visible .anim-icon-swap[data-slot="rest"] {
+    grid-template-columns: minmax(0, 0fr);
+  }
+
+  .anim-roll-trigger:focus-visible .anim-icon-swap[data-slot="hover"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes anim-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
 }

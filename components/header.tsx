@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { SplitText, useDisclosure } from "@/lib/animation";
-import { BrandMark, ease, focusRing, Sparkle } from "./brands/brand";
+import { BrandMarkSmall, ease, focusRing, Sparkle } from "./brands/brand";
 
 interface MenuLink {
   label: string;
@@ -42,7 +42,7 @@ export function Header() {
             tabIndex={open ? -1 : undefined}
             className={`absolute top-1/2 left-0 grid size-10 origin-left -translate-y-1/2 place-items-center overflow-hidden rounded-full border border-white/15 bg-white/5 text-white backdrop-blur-sm transition hover:border-white/35 hover:bg-white/10 group-data-[state=open]:scale-0 group-data-[state=open]:opacity-0 ${ease} ${focusRing}`}
           >
-            <BrandMark className="size-5 transition-transform duration-[var(--duration-slower)] ease-[var(--ease-swing)] group-hover/logo:rotate-[360deg]" />
+                      <BrandMarkSmall className="size-6 transition-transform duration-[var(--duration-slower)] ease-[var(--ease-swing)] group-hover/logo:rotate-[360deg]" />
           </Link>
 
           <div
